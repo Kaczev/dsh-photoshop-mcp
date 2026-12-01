@@ -70,7 +70,7 @@ test('cold schemas, exact skill result, owner isolation, group replacement and d
   assert.equal(f.step(sibling).size, 0);
   const control = f.step(parent).get(loader);
   assert.throws(() => control.execute({groups:['all']},{agent:child}), /this agent/);
-  assert.deepEqual((await control.execute({groups:['recipes']},{agent:parent})).groups, ['core','recipes']);
+  assert.deepEqual((await control.execute({groups:['recipes'],mode:''},{agent:parent})).groups, ['core','recipes']);
   assert.ok(f.step(parent).has(prefix+'recipe_remove_background'));
   assert.equal(f.step(child).size, 0);
   f.load(child);

@@ -37,8 +37,21 @@ export function dialogDefinition(invoke=windowsDialogs) {
   }};
 }
 function response(value){return {content:[{type:'text',text:JSON.stringify(value)}]};}
+function omitEmptyStrings(schema, value) {
+  if (Array.isArray(value) && schema?.items) return value.map(item => omitEmptyStrings(schema.items, item));
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !schema?.properties) return value;
+  const entries = [];
+  for (const [key, item] of Object.entries(value)) {
+    const child = Object.hasOwn(schema.properties, key) ? schema.properties[key] : undefined;
+    const acceptsString = child?.type === 'string' || (Array.isArray(child?.type) && child.type.includes('string'));
+    if (item === '' && acceptsString && !schema.required?.includes(key) && child.const !== '' && !child.enum?.includes('')) continue;
+    entries.push([key, omitEmptyStrings(child, item)]);
+  }
+  return Object.fromEntries(entries);
+}
 export function guardDefinition(definition, inspect=windowsDialogs, coordinator) {
-  return {...definition,handler:async(args)=>{
+  return {...definition,handler:async(input)=>{
+    const args=omitEmptyStrings(definition.tool?.inputSchema,input);
     const scan=async()=>{try{return (await inspect()).dialogs?.map(classifyDialog)??[];}catch(error){return [{blocking:false,diagnosticError:String(error.message||error)}];}};
     const probe=definition.tool?.name==='photoshop_ping'||(definition.tool?.name==='photoshop_app'&&args.action==='status');
     // Probes bypass the modal veto, but never enter behind an unfinished operation.
